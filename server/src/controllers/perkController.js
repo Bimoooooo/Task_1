@@ -70,7 +70,32 @@ export async function createPerk(req, res, next) {
 // TODO
 // Update an existing perk by ID and validate only the fields that are being updated 
 export async function updatePerk(req, res, next) {
-  
+  try {
+    const { title } = req.body;
+
+    // Validate the title field
+    if (!title || typeof title !== 'string' || title.length < 2) {
+      return res.status(400).json({ message: 'Invalid title. Title must be at least 2 characters long.' });
+    }
+
+    // Find and update the perk by ID
+    const updatedPerk = await Perk.findByIdAndUpdate(
+      req.params.id,
+      { title },
+      { new: true, runValidators: true } // Return the updated document and run validators
+    );
+
+    if (!updatedPerk) {
+      return res.status(404).json({ message: 'Perk not found' });
+    }
+
+    res.status(200).json({ perk: updatedPerk });
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ message: 'Duplicate title for this merchant' });
+    }
+    next(err);
+  }
 }
 
 
